@@ -72,7 +72,7 @@ pub(super) struct Front {
     first: bool,
     /// The words not handed over yet hold the call that closes the list.
     closing: bool,
-    /// The pipeline bound is one of the tree culling programs ([`TREE_CULLING`]).
+    /// The pipeline bound is one of the culling programs ([`CULLING`]).
     culling: bool,
     /// The recording holds a dispatch or indirect execution made with one
     /// bound: recordings begun after it is closed wait for it ([`Order`]).
@@ -246,7 +246,7 @@ fn hurry(recording: &Arc<Recording>) {
 /// Recordings moved ahead since the last line ([`hurry`]).
 static HURRIED: AtomicU64 = AtomicU64::new(0);
 
-/// Whether the lists the title records after a tree culling list wait for
+/// Whether the lists the title records after a culling list wait for
 /// it (`VICTORY_THIN_ORDER`, on unless `0`).
 ///
 /// Why: with [`on`] a row of trees went missing for a frame every few seconds
@@ -258,7 +258,7 @@ static HURRIED: AtomicU64 = AtomicU64::new(0);
 /// before its time.
 ///
 /// The order: a recording that holds a dispatch or indirect execution made
-/// with one of [`TREE_CULLING`] bound is noted when the title closes it. A
+/// with one of [`CULLING`] bound is noted when the title closes it. A
 /// recording the title begins after that is not begun to be translated
 /// before that one is translated to its end. Every other recording is
 /// translated side by side as before and nothing waits for it. Nothing waits
@@ -280,13 +280,27 @@ fn order_on() -> bool {
     *ON.get_or_init(|| std::env::var_os("VICTORY_THIN_ORDER").is_none_or(|v| v != "0"))
 }
 
-/// The tree culling programs, by the hashes the log names shaders with
-/// (found by kroeeee-eeee/RDNA-proton-line 606ff7d).
-const TREE_CULLING: [&str; 3] = ["55679a0547649d0b", "89d08e561897d4e5", "f8f50ab85e7b10bb"];
+/// The title's programs that cull what is drawn, by the hashes the log names
+/// shaders with: the three for trees (found by kroeeee-eeee/RDNA-proton-line
+/// 606ff7d), and those for grass, props (with and without culling), simple
+/// and far objects that `flashrec` and the walls trace name. With the trees'
+/// alone, plants and road studs still blinked on an RX 7900 XTX with 16
+/// translating threads. The meshlet arguments and depth pyramid programs
+/// are left out.
+const CULLING: [&str; 8] = [
+    "55679a0547649d0b",
+    "89d08e561897d4e5",
+    "f8f50ab85e7b10bb",
+    "9209777e8face9dd",
+    "17af15c4015cb4b6",
+    "fdd56d97a806bcca",
+    "42f717f1b4d18e94",
+    "1c4b3c0547e3e6fa",
+];
 
 /// Whether `pipeline` (the title's, alive, or null) is one of them.
 fn of_culling(pipeline: This) -> bool {
-    order_on() && crate::pipeline::has_shader(pipeline, &TREE_CULLING)
+    order_on() && crate::pipeline::has_shader(pipeline, &CULLING)
 }
 
 /// The culling calls' own wait ([`order_on`]; after
@@ -377,7 +391,7 @@ mod older {
     pub(super) fn line(frames: f64) {
         let [calls, micros, gave_up] = STATS.each_ref().map(|n| n.swap(0, Relaxed) as f64 / frames);
         tracing::info!(
-            "tree culling calls per frame (VICTORY_THIN_ORDER): {calls:.1}; the translating threads waited {:.2} ms for older streams; {gave_up:.2} waits gave up after 20 ms",
+            "culling calls per frame (VICTORY_THIN_ORDER): {calls:.1}; the translating threads waited {:.2} ms for older streams; {gave_up:.2} waits gave up after 20 ms",
             micros / 1000.0
         );
     }
@@ -1042,7 +1056,7 @@ fn start() {
     tracing::info!(threads, "list calls are written down and translated by threads of ours (VICTORY_THIN=1)");
     tracing::info!(
         on = order_on(),
-        "a list is not translated before a tree culling list the title closed before it began it (VICTORY_THIN_ORDER=0: as their words come)"
+        "a list is not translated before a culling list the title closed before it began it (VICTORY_THIN_ORDER=0: as their words come)"
     );
 }
 
@@ -1089,7 +1103,7 @@ pub(crate) fn line(frames: f64) {
             (order.held.len(), order.pending.len())
         };
         tracing::info!(
-            "lists held back for a tree culling list recorded before them (VICTORY_THIN_ORDER): {:.1} a frame; held back now {}, culling lists closed and not translated yet {}",
+            "lists held back for a culling list recorded before them (VICTORY_THIN_ORDER): {:.1} a frame; held back now {}, culling lists closed and not translated yet {}",
             ORDER_HELD.swap(0, Relaxed) as f64 / frames,
             waiting,
             pending
