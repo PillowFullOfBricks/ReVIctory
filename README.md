@@ -31,9 +31,11 @@
 > pick. It is the main project, and it is where these fixes end up. Some things here are
 > fresh and barely tested, and they can change from one day to the next.
 >
-> One more thing to know: there is no exe to download here. This build exists only as
-> source code, so you need to know how to build a program yourself. The steps are further
-> down if you want to give it a go.
+> One more thing to know: sometimes there is an exe of the `play` branch under
+> [Releases](https://github.com/staticman256/ReVIctory/releases). It is simply what I was
+> running that day. It may be missing, old or broken, and nothing about it is guaranteed.
+> The sure way is still to build it yourself; the steps are further down if you want to
+> give it a go.
 
 This is [ReTerryDavis/ReVIctory](https://github.com/ReTerryDavis/ReVIctory) plus a handful of
 ports and fixes, merged on the `play` branch. Everything below the line at the end of this section
