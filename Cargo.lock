@@ -941,6 +941,7 @@ dependencies = [
  "tracing",
  "victory-core",
  "victory-pe",
+ "windows",
  "windows-sys",
 ]
 
