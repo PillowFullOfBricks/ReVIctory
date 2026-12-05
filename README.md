@@ -1,3 +1,169 @@
+# This fork: what is added and how to run it
+
+> [!NOTE]
+> **Before you grab this: you probably want [ReVIctory](https://github.com/ReTerryDavis/ReVIctory) itself.**
+>
+> This is probably not a faster or better ReVIctory. It is my integration batch: the fixes
+> I run for myself or am getting ready to send to ReVIctory, merged into one build. Now and
+> then a fix sits here for a few hours or days before ReVIctory picks it up, and for that
+> while this build is ahead. That is why it gets passed around. The good ones do get picked
+> up, though, and then nothing extra is left here.
+>
+> These started out here and are in ReVIctory itself now:
+>
+> - the fix for flickering trees, which also stopped things fading in as you get close
+>   (the LOD fix, [PR 36](https://github.com/ReTerryDavis/ReVIctory/pull/36)),
+> - two crash fixes ([PR 24](https://github.com/ReTerryDavis/ReVIctory/pull/24)),
+> - FSR and frame generation in Series S mode
+>   ([PR 35](https://github.com/ReTerryDavis/ReVIctory/pull/35)),
+> - the first-launch error on a fresh install
+>   ([PR 39](https://github.com/ReTerryDavis/ReVIctory/pull/39)),
+> - the car bodywork fix ([PR 41](https://github.com/ReTerryDavis/ReVIctory/pull/41)),
+> - the fix for the game dying right after launch on some PCs
+>   ([PR 43](https://github.com/ReTerryDavis/ReVIctory/pull/43)).
+>
+> This one is in review there:
+>
+> - the switch that stops trees blinking ("killflash v2",
+>   [PR 42](https://github.com/ReTerryDavis/ReVIctory/pull/42)). It is being tested:
+>   it stops the blink on my PC, and it needs trying on other cards and processors
+>   before anyone can say more than that. It is off until you turn it on.
+>
+> So unless you want one specific thing from the table below, ReVIctory is the better
+> pick. It is the main project, and it is where these fixes end up. Some things here are
+> fresh and barely tested, and they can change from one day to the next.
+>
+> One more thing to know: sometimes there is an exe of the `play` branch under
+> [Releases](https://github.com/staticman256/ReVIctory/releases). It is simply what I was
+> running that day. It may be missing, old or broken, and nothing about it is guaranteed.
+> The sure way is still to build it yourself; the steps are further down if you want to
+> give it a go.
+
+This is [ReTerryDavis/ReVIctory](https://github.com/ReTerryDavis/ReVIctory) plus one
+switch that is not in it yet, merged on the `play` branch. Everything below the line at the end of this section
+is upstream's README and still applies. Tested on one PC: Radeon RX 9070 XT, 64 GB RAM, Windows 11.
+
+## What is added
+
+| What you get | Branch (commit) | Where it comes from |
+|---|---|---|
+| **A switch that stops trees blinking ("killflash v2").** Trees, bushes, props or a patch of ground can vanish for a single frame every few seconds. It comes from a speed-up that is already in ReVIctory ("thin lists"): the game's drawing lists are prepared side by side, and now and then they get out of step. The switch makes the lists that matter for this wait for each other, and everything else stays side by side. **It is off by default.** Turn it on in the launcher: Settings, Engine & Memory, **Stop tree flicker**. From the command line it is `-More @{VICTORY_THIN_ORDER='1'}`. What it costs: about 1 fps on the RX 9070 XT PC while the graphics card is the limit. It may cost more where the processor is the limit, and that is why it is not simply on. Tested on that one PC only: the blink is gone there. ReVIctory 0.6.0 has a fix of its own for the blink; if that one is enough on your PC, you do not need this switch. | `thin-order` (d9bee32) | This fork; the tree culling programs were named by kroeeee-eeee/RDNA-proton-line |
+
+With the switch off, this build behaves like ReVIctory itself.
+
+## Install, build, run: top to bottom
+
+Open **PowerShell** (not as administrator) and go down the list.
+
+**1. Tools.** Git, the MSVC build tools and Rust. Skip what you already have.
+
+```powershell
+winget install --id Git.Git -e
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install --id Rustlang.Rustup -e
+```
+
+Close PowerShell and open a new one, so it sees the new tools. The exact Rust version is
+picked up from the repository by itself on the first build.
+
+**2. The code.**
+
+```powershell
+git clone -b play https://github.com/staticman256/ReVIctory C:\rev\ReVIctory
+cd C:\rev\ReVIctory
+copy victory.example.toml victory.toml
+notepad victory.toml
+```
+
+In Notepad, change the `game_dir` line to the folder that holds
+`game_scarlett_master.exe`, for example `game_dir = 'C:\title'`, and save.
+
+**3. Windows 10 only.** Nothing to run here any more. After the build in step 4, start
+`target\diag\victory.exe` once without arguments: upstream's launcher notices that Windows 10's
+own Direct3D 12 is too old and offers to download and install the newer one. The script this
+fork had for that is gone.
+
+**4. Build.** Several minutes the first time.
+
+```powershell
+cargo build --locked --profile diag -p victory --features diagnostics
+```
+
+**5. Translate the shaders.** Once; takes minutes, and can be stopped and resumed.
+
+```powershell
+.\scripts\play.ps1 -Shaders
+```
+
+**6. Play.** **You built it, so you can simply double-click `target\diag\victory.exe`.
+You do not need any command line options.**
+The launcher opens. The first time, show it where the game is: Settings, Game & Cache,
+Browse, and pick `game_scarlett_master.exe`. Then press the big button on the PLAY tab. If
+it says WARM FIRST, press it once and let it finish; after that it says LAUNCH. The first
+run stutters while the driver compiles what it meets. The switch from the table above is
+in the launcher too: Settings, Engine & Memory, Stop tree flicker.
+
+**7. Warm.** After that first run, close the game and run this once, then play again.
+It compiles ahead what your run used. Do not play while it runs.
+
+```powershell
+.\scripts\play.ps1 -Warm
+```
+
+Repeat steps 4 and 7 after every `git pull`, and step 7 after a new GPU driver.
+`.\scripts\play.ps1 -WarmAll` compiles everything ever recorded (about an hour the first
+time) and is optional.
+
+If PowerShell says running scripts is disabled, run this once and try again:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+## From the command line (optional)
+
+**You do not need this section to play. Double-clicking `target\diag\victory.exe` is
+enough.** The command line is for a log file or for switches the launcher has no button
+for. Use your own path after `-Exe`. Add `-Log` to get a log file in
+`%LOCALAPPDATA%\revictory\logs` for bug reports.
+
+### How I run it (RX 9070 XT, 4K, ray tracing)
+
+```powershell
+.\scripts\play.ps1 -Exe "C:\title\game_scarlett_master.exe" -Fsr4K performance -FsrVersion 4 -RayTracing -FrameGen -More @{VICTORY_FRAME_INTERVAL_MS='0'; VICTORY_INPLACE='1'; VICTORY_ONE_PAD='0'; VICTORY_PIPELINE_WAIT_MS='500'; VICTORY_RT_PRESET='balanced'; VICTORY_THIN_ORDER='1'}
+```
+
+What the extras do: `VICTORY_FRAME_INTERVAL_MS=0` removes the 30 fps cap.
+`VICTORY_INPLACE=1` lets the card read game memory directly (faster, pins up to 4 GB of
+RAM; the riskier one, leave it out if anything misbehaves). `VICTORY_ONE_PAD=0` stops the
+keyboard acting as a controller while a real one is connected. `VICTORY_PIPELINE_WAIT_MS=500`
+waits longer for missing shaders instead of skipping objects. `VICTORY_RT_PRESET=balanced`
+is a cheaper ray tracing setting. `VICTORY_THIN_ORDER=1` is the switch from the table
+above.
+
+Switches only work inside `-More`: setting one in PowerShell with `$env:` does nothing,
+`play.ps1` clears those before it starts the game.
+
+The same in the launcher, under Settings:
+
+| Tab | Setting | Value |
+|---|---|---|
+| Upscaling & Quality | Upscaler tier | Performance |
+| Upscaling & Quality | Upscaler engine | AMD FSR 4 |
+| Upscaling & Quality | Frame generation | On |
+| Upscaling & Quality | Ray-traced lighting | On |
+| Display & Output | Frame cap | Uncapped |
+| Engine & Memory | In-place memory | Windows (1) |
+| Engine & Memory | Stop tree flicker | On |
+| Engine & Memory | Launch overrides | `VICTORY_ONE_PAD=0; VICTORY_PIPELINE_WAIT_MS=500; VICTORY_RT_PRESET=balanced` |
+
+## Not fixed here
+
+- A rare "GPU went away" crash.
+- Button prompts sitting too far up and left at an output size below 4K outside Series S
+  mode (reported at 2560x1440). It comes with upstream's interface scaling for smaller
+  outputs. At 4K output, the default, they are right with any FSR preset, on a smaller
+  monitor too.
+
+---
+
 <p align="center">
   <img src=".github/assets/hero.svg" alt="ReVIctory — Native Windows x64 Compatibility Layer" width="880" />
 </p>
